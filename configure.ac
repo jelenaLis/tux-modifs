@@ -127,6 +127,7 @@ AC_CONFIG_FILES([
         data/char/tux/Makefile
         data/courses/Makefile
         data/courses/default/Makefile
+        data/courses/default/bci_original/Makefile
         data/courses/default/bumpy_ride/Makefile
         data/courses/default/bunny_hill/Makefile
         data/courses/default/challenge_one/Makefile

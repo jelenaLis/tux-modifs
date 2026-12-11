@@ -1,5 +1,6 @@
 
 SUBDIRS = \
+	bci_original	\
 	bumpy_ride	\
 	bunny_hill	\
 	challenge_one	\
