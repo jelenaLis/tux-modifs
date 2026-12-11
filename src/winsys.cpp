@@ -22,6 +22,7 @@ GNU General Public License for more details.
 #include <sys/stat.h>
 
 #include "winsys.h"
+#include "textures.h"
 #include "course.h"
 #include "game_ctrl.h"
 #include "score.h"
@@ -139,7 +140,14 @@ void CWinsys::Quit() {
 	Score.SaveHighScore();
 	SaveMessages();
 	if (g_game.argument < 1) Players.SavePlayers();
-	window.close();
+
+	// BCI_GRAPHICS_CLEANUP
+	// Release common textures before closing the OpenGL window.
+	if (window.isOpen()) {
+		window.setActive(true);
+		Tex.FreeTextureList();
+		window.close();
+	}
 }
 
 void CWinsys::Terminate() {
