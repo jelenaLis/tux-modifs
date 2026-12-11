@@ -120,7 +120,7 @@ am_etr_OBJECTS = audio.$(OBJEXT) common.$(OBJEXT) \
 	states.$(OBJEXT) textures.$(OBJEXT) tool_char.$(OBJEXT) \
 	tool_frame.$(OBJEXT) tools.$(OBJEXT) track_marks.$(OBJEXT) \
 	translation.$(OBJEXT) tux.$(OBJEXT) vectors.$(OBJEXT) \
-	view.$(OBJEXT) winsys.$(OBJEXT)
+	view.$(OBJEXT) winsys.$(OBJEXT) bci_lsl.$(OBJEXT)
 etr_OBJECTS = $(am_etr_OBJECTS)
 etr_LDADD = $(LDADD)
 AM_V_P = $(am__v_P_@AM_V@)
@@ -138,10 +138,10 @@ am__v_at_1 =
 DEFAULT_INCLUDES = -I.@am__isrc@ -I$(top_builddir)
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__maybe_remake_depfiles = depfiles
-am__depfiles_remade = ./$(DEPDIR)/audio.Po ./$(DEPDIR)/common.Po \
-	./$(DEPDIR)/config_screen.Po ./$(DEPDIR)/course.Po \
-	./$(DEPDIR)/course_render.Po ./$(DEPDIR)/credits.Po \
-	./$(DEPDIR)/env.Po ./$(DEPDIR)/event.Po \
+am__depfiles_remade = ./$(DEPDIR)/audio.Po ./$(DEPDIR)/bci_lsl.Po \
+	./$(DEPDIR)/common.Po ./$(DEPDIR)/config_screen.Po \
+	./$(DEPDIR)/course.Po ./$(DEPDIR)/course_render.Po \
+	./$(DEPDIR)/credits.Po ./$(DEPDIR)/env.Po ./$(DEPDIR)/event.Po \
 	./$(DEPDIR)/event_select.Po ./$(DEPDIR)/font.Po \
 	./$(DEPDIR)/game_config.Po ./$(DEPDIR)/game_ctrl.Po \
 	./$(DEPDIR)/game_over.Po ./$(DEPDIR)/game_type_select.Po \
@@ -176,6 +176,18 @@ AM_V_CXXLD = $(am__v_CXXLD_@AM_V@)
 am__v_CXXLD_ = $(am__v_CXXLD_@AM_DEFAULT_V@)
 am__v_CXXLD_0 = @echo "  CXXLD   " $@;
 am__v_CXXLD_1 = 
+COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
+	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
+AM_V_CC = $(am__v_CC_@AM_V@)
+am__v_CC_ = $(am__v_CC_@AM_DEFAULT_V@)
+am__v_CC_0 = @echo "  CC      " $@;
+am__v_CC_1 = 
+CCLD = $(CC)
+LINK = $(CCLD) $(AM_CFLAGS) $(CFLAGS) $(AM_LDFLAGS) $(LDFLAGS) -o $@
+AM_V_CCLD = $(am__v_CCLD_@AM_V@)
+am__v_CCLD_ = $(am__v_CCLD_@AM_DEFAULT_V@)
+am__v_CCLD_0 = @echo "  CCLD    " $@;
+am__v_CCLD_1 = 
 SOURCES = $(etr_SOURCES)
 DIST_SOURCES = $(etr_SOURCES)
 am__can_run_installinfo = \
@@ -314,56 +326,19 @@ target_alias = @target_alias@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-etr_SOURCES = \
-	audio.cpp	\
-	common.cpp	\
-	config_screen.cpp \
-	course.cpp	\
-	course_render.cpp \
-	credits.cpp	\
-	env.cpp		\
-	event.cpp	\
-	event_select.cpp \
-	font.cpp	\
-	game_config.cpp	\
-	game_ctrl.cpp	\
-	game_over.cpp	\
-	game_type_select.cpp \
-	gui.cpp		\
-	help.cpp	\
-	hud.cpp		\
-	intro.cpp	\
-	keyframe.cpp	\
-	loading.cpp	\
-	main.cpp	\
-	mathlib.cpp	\
-	matrices.cpp	\
-	newplayer.cpp	\
-	ogl.cpp		\
-	ogl_test.cpp	\
-	particles.cpp	\
-	paused.cpp	\
-	physics.cpp	\
-	quadtree.cpp	\
-	race_select.cpp	\
-	racing.cpp	\
-	regist.cpp	\
-	reset.cpp	\
-	score.cpp	\
-	splash_screen.cpp \
-	spx.cpp		\
-	states.cpp	\
-	textures.cpp	\
-	tool_char.cpp	\
-	tool_frame.cpp	\
-	tools.cpp	\
-	track_marks.cpp	\
-	translation.cpp	\
-	tux.cpp		\
-	vectors.cpp	\
-	view.cpp	\
-	winsys.cpp
 
+# Direct BCI steering
+etr_SOURCES = audio.cpp common.cpp config_screen.cpp course.cpp \
+	course_render.cpp credits.cpp env.cpp event.cpp \
+	event_select.cpp font.cpp game_config.cpp game_ctrl.cpp \
+	game_over.cpp game_type_select.cpp gui.cpp help.cpp hud.cpp \
+	intro.cpp keyframe.cpp loading.cpp main.cpp mathlib.cpp \
+	matrices.cpp newplayer.cpp ogl.cpp ogl_test.cpp particles.cpp \
+	paused.cpp physics.cpp quadtree.cpp race_select.cpp racing.cpp \
+	regist.cpp reset.cpp score.cpp splash_screen.cpp spx.cpp \
+	states.cpp textures.cpp tool_char.cpp tool_frame.cpp tools.cpp \
+	track_marks.cpp translation.cpp tux.cpp vectors.cpp view.cpp \
+	winsys.cpp bci_lsl.cpp bci_lsl.h
 noinst_HEADERS = \
 	audio.h		\
 	bh.h		\
@@ -429,9 +404,9 @@ $(srcdir)/Makefile.in:  $(srcdir)/Makefile.am  $(am__configure_deps)
 	      exit 1;; \
 	  esac; \
 	done; \
-	echo ' cd $(top_srcdir) && $(AUTOMAKE) --gnu src/Makefile'; \
+	echo ' cd $(top_srcdir) && $(AUTOMAKE) --foreign src/Makefile'; \
 	$(am__cd) $(top_srcdir) && \
-	  $(AUTOMAKE) --gnu src/Makefile
+	  $(AUTOMAKE) --foreign src/Makefile
 Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 	@case '$?' in \
 	  *config.status*) \
@@ -503,6 +478,7 @@ distclean-compile:
 	-rm -f *.tab.c
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/audio.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/bci_lsl.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/common.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/config_screen.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/course.Po@am__quote@ # am--include-marker
@@ -700,6 +676,7 @@ clean-am: clean-binPROGRAMS clean-generic mostlyclean-am
 
 distclean: distclean-am
 		-rm -f ./$(DEPDIR)/audio.Po
+	-rm -f ./$(DEPDIR)/bci_lsl.Po
 	-rm -f ./$(DEPDIR)/common.Po
 	-rm -f ./$(DEPDIR)/config_screen.Po
 	-rm -f ./$(DEPDIR)/course.Po
@@ -793,6 +770,7 @@ installcheck-am:
 
 maintainer-clean: maintainer-clean-am
 		-rm -f ./$(DEPDIR)/audio.Po
+	-rm -f ./$(DEPDIR)/bci_lsl.Po
 	-rm -f ./$(DEPDIR)/common.Po
 	-rm -f ./$(DEPDIR)/config_screen.Po
 	-rm -f ./$(DEPDIR)/course.Po

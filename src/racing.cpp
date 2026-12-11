@@ -20,6 +20,7 @@ GNU General Public License for more details.
 #endif
 
 #include "racing.h"
+#include "bci_lsl.h"
 #include "audio.h"
 #include "course_render.h"
 #include "ogl.h"
@@ -246,6 +247,7 @@ void CRacing::Enter() {
 	g_game.finish = false;
 
 	Winsys.KeyRepeat(false);
+	BciLsl::connect();
 }
 
 // -------------------- sound -----------------------------------------
@@ -281,7 +283,15 @@ static void PlayTerrainSound(CControl *ctrl, bool airborne) {
 
 // ----------------------- controls -----------------------------------
 static void CalcSteeringControls(CControl *ctrl, float time_step) {
-	if (stick_turn) {
+	if (BciLsl::enabled()) {
+        ctrl->turn_fact = BciLsl::steering();
+        if (ctrl->turn_fact != 0.0) {
+            ctrl->turn_animation += ctrl->turn_fact * 2 * time_step;
+            ctrl->turn_animation = clamp(-1.0, ctrl->turn_animation, 1.0);
+        } else {
+            ctrl->turn_animation *= time_step < ROLL_DECAY ? 1.0 - time_step / ROLL_DECAY : 0.0;
+        }
+    } else if (stick_turn) {
 		ctrl->turn_fact = stick_turnfact;
 		ctrl->turn_animation += ctrl->turn_fact * 2 * time_step;
 		ctrl->turn_animation = clamp(-1.0, ctrl->turn_animation, 1.0);
@@ -412,6 +422,7 @@ void CRacing::Loop(float time_step) {
 }
 
 void CRacing::Exit() {
+	BciLsl::disconnect();
 	Winsys.KeyRepeat(true);
 	Sound.HaltAll();
 	break_track_marks();

@@ -1,0 +1,30 @@
+
+# Compilation artifacts
+*.o
+*.obj
+.deps/
+.libs/
+/src/etr
+
+# Autotools generated files
+Makefile
+autom4te.cache/
+config.log
+config.status
+etr_config.h
+stamp-h1
+
+# Temporary files
+*.backup
+*.bak
+*.log
+*~
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Experimental recordings
+experiment_logs/
+generated_runs/

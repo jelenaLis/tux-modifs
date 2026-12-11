@@ -101,3 +101,6 @@ noinst_HEADERS =	\
 	version.h	\
 	view.h		\
 	winsys.h
+
+# Direct BCI steering
+etr_SOURCES += bci_lsl.cpp bci_lsl.h
