@@ -45,3 +45,14 @@
 
 * [name] tree5 [texture] forest_tree4.png [repeat] 0
 	 [coll] 1 [poly] tree [draw] 1
+*[name]bci_fish[texture]bci_fish.png[repeat]0[coll]0[snap]1[reset]0[draw]1[usenorm]0[score]1[above_ground]0.2[historical_collection]1
+
+*[name]bci_squid[texture]bci_squid.png[repeat]0[coll]0[snap]1[reset]0[draw]1[usenorm]0[score]5[above_ground]0.2[historical_collection]1
+
+*[name]bci_trial_start[texture]bci_trial_start.png[repeat]0[coll]0[snap]0[reset]0[draw]1[usenorm]0
+
+*[name]bci_trial_stop[texture]bci_trial_stop.png[repeat]0[coll]0[snap]0[reset]0[draw]1[usenorm]0
+
+*[name]bci_run_start[texture]bci_run_start.png[repeat]0[coll]0[snap]0[reset]0[draw]1[usenorm]1[norm]0 0 1
+
+*[name]bci_run_stop[texture]bci_run_stop.png[repeat]0[coll]0[snap]0[reset]0[draw]1[usenorm]1[norm]0 0 1

@@ -56,6 +56,11 @@ struct TTerrType {
 };
 
 struct TObjectType {
+    // Configurable object collection properties
+    int score = 1;
+    double above_ground = 0.0;
+    bool historical_collection = false;
+
 	std::string name;
 	std::string textureFile;
 	TTexture*	texture;
@@ -107,6 +112,11 @@ struct TCourse {
 	std::size_t env;
 	std::size_t music_theme;
 	double finish_brake;
+
+    // BCI_COURSE_PHYSICS
+    double tux_mass = 20.0;
+    int base_height = 127;
+    double tux_speed = 0.0;
 	bool use_keyframe;
 
 	void SetDescription(const std::string& description);
@@ -189,6 +199,14 @@ public:
 	const TVector2d& GetDimensions() const { return curr_course->size; }
 	const TVector2d& GetPlayDimensions() const { return curr_course->play_size; }
 	double GetCourseAngle() const { return curr_course->angle; }
+
+    double GetTuxMass() const {
+        return curr_course ? curr_course->tux_mass : 20.0;
+    }
+
+    double GetTuxSpeed() const {
+        return curr_course ? curr_course->tux_speed : 0.0;
+    }
 	double GetBaseHeight(double distance) const;
 	double GetMaxHeight(double distance) const;
 	std::size_t GetEnv() const;

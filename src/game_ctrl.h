@@ -124,6 +124,7 @@ private:
 	const TAvatar* FindAvatar(const std::string& name) const;
 public:
 	~CPlayers();
+	void FreeAvatarTextures();
 
 	TPlayer* GetPlayer(std::size_t index) { return &plyr[index]; }
 	void AddPassedCup(const std::string& cup);

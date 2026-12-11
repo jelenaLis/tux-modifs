@@ -1,3 +1,4 @@
+#include "bci_markers.h"
 /* --------------------------------------------------------------------
 EXTREME TUXRACER
 
@@ -144,6 +145,8 @@ void GameOverMessage(const CControl *ctrl) {
 
 // =========================================================================
 void CGameOver::Enter() {
+
+    BciMarkers::runStop(g_game.raceaborted);
 	if (!g_game.raceaborted) highscore_pos = Score.CalcRaceResult();
 
 	if (g_game.game_type == CUPRACING) {

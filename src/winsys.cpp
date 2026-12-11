@@ -25,6 +25,7 @@ GNU General Public License for more details.
 #include "textures.h"
 #include "course.h"
 #include "game_ctrl.h"
+#include "font.h"
 #include "score.h"
 #include "ogl.h"
 #include "translation.h"
@@ -142,10 +143,17 @@ void CWinsys::Quit() {
 	if (g_game.argument < 1) Players.SavePlayers();
 
 	// BCI_GRAPHICS_CLEANUP
-	// Release common textures before closing the OpenGL window.
+	// Release graphics resources while the OpenGL context is active.
 	if (window.isOpen()) {
 		window.setActive(true);
+
+		Course.ResetCourse();
+		Course.FreeCourseList();
+		Players.FreeAvatarTextures();
+		Char.FreeCharacterPreviews();
+		FT.Clear();
 		Tex.FreeTextureList();
+
 		window.close();
 	}
 }

@@ -382,7 +382,10 @@ void CCourse::LoadItemList() {
 		if (ObjTypes[type].collidable)
 			CollArr.emplace_back(xx, FindYCoord(xx, zz), zz, height, diam, type);
 		else
-			NocollArr.emplace_back(xx, FindYCoord(xx, zz), zz, height, diam, ObjTypes[type]);
+			NocollArr.emplace_back(
+                    xx,
+                    FindYCoord(xx, zz) + ObjTypes[type].above_ground,
+                    zz, height, diam, ObjTypes[type]);
 	}
 	std::sort(CollArr.begin(), CollArr.end(), [](const TCollidable& l, const TCollidable& r) -> bool {
 		return l.tree_type < r.tree_type;
@@ -485,7 +488,10 @@ bool CCourse::LoadAndConvertObjectMap() {
 				if (ObjTypes[type].collidable)
 					CollArr.emplace_back(xx, FindYCoord(xx, zz), zz, height, diam, type);
 				else
-					NocollArr.emplace_back(xx, FindYCoord(xx, zz), zz, height, diam, ObjTypes[type]);
+					NocollArr.emplace_back(
+                    xx,
+                    FindYCoord(xx, zz) + ObjTypes[type].above_ground,
+                    zz, height, diam, ObjTypes[type]);
 
 				std::string line = "*[name]";
 				line += ObjTypes[type].name;
@@ -532,6 +538,16 @@ bool CCourse::LoadObjectTypes() {
 		}
 
 		ObjTypes[i].collidable = SPBoolN(*line, "coll", false);
+
+        ObjTypes[i].score =
+            SPIntN(*line, "score", 1);
+
+        ObjTypes[i].above_ground =
+            SPFloatN(*line, "above_ground", 0.0);
+
+        ObjTypes[i].historical_collection =
+            SPBoolN(*line, "historical_collection", false);
+
 		ObjTypes[i].reset_point = SPBoolN(*line, "reset", false);
 		ObjTypes[i].use_normal = SPBoolN(*line, "usenorm", false);
 
@@ -676,6 +692,25 @@ bool CCourseList::Load(const std::string& dir) {
 			courses[i].music_theme = Music.GetThemeIdx(SPStrN(line2, "theme", "normal"));
 			courses[i].use_keyframe = SPBoolN(line2, "use_keyframe", false);
 			courses[i].finish_brake = SPFloatN(line2, "finish_brake", 20);
+
+            courses[i].base_height =
+                SPIntN(line2, "base_height", 127);
+
+            if (courses[i].base_height < 0 ||
+                courses[i].base_height > 255)
+                courses[i].base_height = 127;
+
+
+                        // BCI_COURSE_PHYSICS
+                        courses[i].tux_mass =
+                            SPFloatN(line2, "tux_mass", 20.0);
+
+                        courses[i].tux_speed =
+                            SPFloatN(line2, "tux_speed", 0.0);
+
+                        if (!(courses[i].tux_mass > 0.0))
+                            courses[i].tux_mass = 20.0;
+
 			if (paramlist.size() >= 2)
 				courses[i].SetTranslatedData(paramlist.back());
 			paramlist.clear();	// the list is used several times
@@ -744,7 +779,7 @@ bool CCourse::LoadCourse(TCourse* course) {
 
 		start_pt.x = course->start.x;
 		start_pt.y = -course->start.y;
-		base_height_value = 127;
+		base_height_value = course->base_height;
 
 		g_game.use_keyframe = course->use_keyframe;
 		g_game.finish_brake = course->finish_brake;
@@ -824,7 +859,9 @@ void CCourse::MirrorCourseData() {
 
 	for (std::size_t i=0; i<NocollArr.size(); i++) {
 		NocollArr[i].pt.x = curr_course->size.x - NocollArr[i].pt.x;
-		NocollArr[i].pt.y = FindYCoord(NocollArr[i].pt.x, NocollArr[i].pt.z);
+		NocollArr[i].pt.y =
+            FindYCoord(NocollArr[i].pt.x, NocollArr[i].pt.z)
+            + NocollArr[i].type.above_ground;
 	}
 
 	FillGlArrays();

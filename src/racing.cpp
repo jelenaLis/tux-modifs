@@ -1,3 +1,7 @@
+#include "bci_markers.h"
+#include <cmath>
+#include <cstring>
+#include <cstdlib>
 /* --------------------------------------------------------------------
 EXTREME TUXRACER
 
@@ -283,14 +287,66 @@ static void PlayTerrainSound(CControl *ctrl, bool airborne) {
 
 // ----------------------- controls -----------------------------------
 static void CalcSteeringControls(CControl *ctrl, float time_step) {
-	if (BciLsl::enabled()) {
-        ctrl->turn_fact = BciLsl::steering();
-        if (ctrl->turn_fact != 0.0) {
-            ctrl->turn_animation += ctrl->turn_fact * 2 * time_step;
-            ctrl->turn_animation = clamp(-1.0, ctrl->turn_animation, 1.0);
-        } else {
-            ctrl->turn_animation *= time_step < ROLL_DECAY ? 1.0 - time_step / ROLL_DECAY : 0.0;
+	if (!BciMarkers::steeringAllowed()) {
+		// Drain LSL samples even while steering is disabled.
+		if (BciLsl::enabled()) BciLsl::steering();
+		ctrl->turn_fact = 0.0;
+		ctrl->turn_animation *= time_step < ROLL_DECAY
+		    ? 1.0 - time_step / ROLL_DECAY : 0.0;
+	} else if (BciLsl::enabled()) {
+
+        // Retrieve the biased classifier output from LSL.
+        double u = BciLsl::steering();
+
+        // Select historical or native steering mode.
+        const char* mode = std::getenv("TUX_BCI_STEERING");
+
+        const bool historical =
+            mode != nullptr &&
+            std::strcmp(mode, "historical") == 0;
+
+        // Historical ETR 0.4 joystick dead zone.
+        if (historical && std::fabs(u) <= 0.1f) {
+            u = 0.0;
         }
+
+        // Steering command used by the physics engine.
+        ctrl->turn_fact = u;
+
+        if (u != 0.0) {
+
+            if (historical) {
+
+                // Historical direction-based animation.
+                const double direction =
+                    (u < 0.0) ? -1.0 : 1.0;
+
+                ctrl->turn_animation +=
+                    direction * 3.0 * time_step;
+
+            } else {
+
+                // Native magnitude-based animation.
+                ctrl->turn_animation +=
+                    u * 2.0 * time_step;
+            }
+
+            // Restrict animation to [-1, 1].
+            ctrl->turn_animation =
+                clamp(-1.0, ctrl->turn_animation, 1.0);
+
+        } else {
+
+            // Return animation toward its neutral state.
+            const double decay =
+                historical ? 0.2 : ROLL_DECAY;
+
+            ctrl->turn_animation *=
+                time_step < decay
+                ? 1.0 - time_step / decay
+                : 0.0;
+        }
+
     } else if (stick_turn) {
 		ctrl->turn_fact = stick_turnfact;
 		ctrl->turn_animation += ctrl->turn_fact * 2 * time_step;
@@ -324,10 +380,12 @@ static void CalcSteeringControls(CControl *ctrl, float time_step) {
 	if ((charge) && !ctrl->jump_charging && !ctrl->jumping) {
 		ctrl->jump_charging = true;
 		charge_start_time = g_game.time;
+        BciMarkers::beep();
 	}
 	if ((invcharge) && ctrl->jump_charging) {
 		ctrl->jump_charging = false;
 		ctrl->begin_jump = true;
+        BciMarkers::beep();
 	}
 }
 
@@ -393,6 +451,8 @@ void CRacing::Loop(float time_step) {
 
 //  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 	ctrl->UpdatePlayerPos(time_step);
+
+    BciMarkers::update(ctrl->cpos.z);
 //  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
 	if (g_game.finish) IncCameraDistance(time_step);

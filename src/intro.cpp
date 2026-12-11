@@ -1,3 +1,4 @@
+#include "bci_markers.h"
 /* --------------------------------------------------------------------
 EXTREME TUXRACER
 
@@ -90,6 +91,8 @@ void CIntro::Enter() {
 
 	Music.PlayTheme(g_game.theme_id, MUS_RACING);
 	param.show_hud = true;
+
+    BciMarkers::runStart();
 }
 
 void CIntro::Loop(float time_step) {

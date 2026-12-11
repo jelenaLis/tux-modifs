@@ -1,3 +1,4 @@
+#include "bci_markers.h"
 /* --------------------------------------------------------------------
 EXTREME TUXRACER
 
@@ -40,6 +41,7 @@ sf::String reason;
 
 
 void CSplashScreen::Enter() {
+    BciMarkers::experimentStart();
 	Winsys.ShowCursor(!param.ice_cursor);
 	Music.Play(param.menu_music, true);
 }

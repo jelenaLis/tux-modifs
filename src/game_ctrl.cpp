@@ -149,8 +149,14 @@ CPlayers Players;
 
 CPlayers::~CPlayers() {
 	ResetControls();
-	for (std::size_t i = 0; i < avatars.size(); i++)
+	FreeAvatarTextures();
+}
+
+void CPlayers::FreeAvatarTextures() {
+	for (std::size_t i = 0; i < avatars.size(); i++) {
 		delete avatars[i].texture;
+		avatars[i].texture = nullptr;
+	}
 }
 
 void CPlayers::AddPlayer(const std::string& name, const std::string& avatar) {

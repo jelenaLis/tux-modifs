@@ -1,3 +1,7 @@
+#include "bci_markers.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 /* --------------------------------------------------------------------
 EXTREME TUXRACER
 
@@ -187,12 +191,49 @@ void CControl::CheckItemCollection(const TVector3d& pos) {
 		double diam = Course.NocollArr[i].diam;
 		const TVector3d& loc = Course.NocollArr[i].pt;
 
-		TVector3d distvec(loc.x - pos.x, loc.y - pos.y, loc.z - pos.z);
-		double squared_dist = (diam / 2. + 0.7);
-		squared_dist *= squared_dist;
-		if (MAG_SQD(distvec) <= squared_dist) {  // Check collision using a bounding sphere
+		const TItem& item = Course.NocollArr[i];
+
+        bool collected = false;
+
+        if (item.type.historical_collection) {
+
+            // Historical ETR 0.4 collection geometry:
+            // horizontal proximity and vertical overlap.
+
+            const double dx = loc.x - pos.x;
+            const double dz = loc.z - pos.z;
+
+            const double radius = diam / 2.0 + 0.6;
+
+            const bool horizontal =
+                dx * dx + dz * dz <= radius * radius;
+
+            const bool vertical =
+                pos.y + 0.6 >= loc.y &&
+                pos.y - 0.6 <= loc.y + item.height;
+
+            collected = horizontal && vertical;
+
+        } else {
+
+            // Preserve standard ETR 0.8.4 behaviour.
+
+            TVector3d distvec(
+                loc.x - pos.x,
+                loc.y - pos.y,
+                loc.z - pos.z);
+
+            const double radius = diam / 2.0 + 0.7;
+
+            collected =
+                MAG_SQD(distvec) <= radius * radius;
+        }
+
+        if (collected) {
 			Course.NocollArr[i].collectable = 0;
-			g_game.herring += 1;
+			g_game.herring += item.type.score;
+
+            BciMarkers::collected(i);
 			Sound.Play("pickup1", 0);
 			Sound.Play("pickup2", 0);
 			Sound.Play("pickup3", 0);
@@ -311,7 +352,8 @@ TVector3d CControl::CalcJumpForce() {
 		} else jumping = false;
 	}
 	if ((jumping) && (g_game.time - jump_start_time < JUMP_FORCE_DURATION)) {
-		double y = 294 + jump_amt * 294; // jump_amt goes from 0 to 1
+		double y = (294 + jump_amt * 294)
+            * Course.GetTuxMass() / 20.0; // jump_amt goes from 0 to 1
 		jumpforce.y = y;
 
 	} else {
@@ -367,7 +409,7 @@ TVector3d CControl::CalcPaddleForce(double speed) {
 
 	if (is_paddling) {
 		if (cairborne) {
-			paddleforce.z = -TUX_MASS * EARTH_GRAV / 4.0;
+			paddleforce.z = -Course.GetTuxMass() * EARTH_GRAV / 4.0;
 			paddleforce = RotateVector(corientation, paddleforce);
 		} else {
 			double factor = -std::min(MAX_PADD_FORCE, MAX_PADD_FORCE
@@ -381,7 +423,7 @@ TVector3d CControl::CalcPaddleForce(double speed) {
 
 TVector3d CControl::CalcGravitationForce() {
 	if (g_game.finish == false) {
-		return TVector3d(0, -EARTH_GRAV * TUX_MASS, 0);
+		return TVector3d(0, -EARTH_GRAV * Course.GetTuxMass(), 0);
 	} else {
 /// ---------------- finish -----------------------------------
 		if (cairborne) return TVector3d(0, -FIN_AIR_GRAV, 0);
@@ -487,9 +529,9 @@ void CControl::SolveOdeSystem(double timestep) {
 			solver.UpdateEstimate(&x, 0, new_vel.x);
 			solver.UpdateEstimate(&y, 0, new_vel.y);
 			solver.UpdateEstimate(&z, 0, new_vel.z);
-			solver.UpdateEstimate(&vx, 0, new_f.x / TUX_MASS);
-			solver.UpdateEstimate(&vy, 0, new_f.y / TUX_MASS);
-			solver.UpdateEstimate(&vz, 0, new_f.z / TUX_MASS);
+			solver.UpdateEstimate(&vx, 0, new_f.x / Course.GetTuxMass());
+			solver.UpdateEstimate(&vy, 0, new_f.y / Course.GetTuxMass());
+			solver.UpdateEstimate(&vz, 0, new_f.z / Course.GetTuxMass());
 
 			for (int i=1; i < solver.NumEstimates(); i++) {
 				new_pos.x = solver.NextValue(&x, i);
@@ -505,9 +547,9 @@ void CControl::SolveOdeSystem(double timestep) {
 
 				new_f = CalcNetForce(new_pos, new_vel);
 
-				solver.UpdateEstimate(&vx, i, new_f.x / TUX_MASS);
-				solver.UpdateEstimate(&vy, i, new_f.y / TUX_MASS);
-				solver.UpdateEstimate(&vz, i, new_f.z / TUX_MASS);
+				solver.UpdateEstimate(&vx, i, new_f.x / Course.GetTuxMass());
+				solver.UpdateEstimate(&vy, i, new_f.y / Course.GetTuxMass());
+				solver.UpdateEstimate(&vz, i, new_f.z / Course.GetTuxMass());
 			}
 
 			new_pos.x = solver.FinalEstimate(&x);
@@ -581,6 +623,12 @@ void CControl::SolveOdeSystem(double timestep) {
 	cnet_force = new_f;
 
 	cvel = new_vel;
+
+    // BCI_COURSE_PHYSICS
+    // Historical ETR 0.4 longitudinal velocity constraint.
+    if (Course.GetTuxSpeed() != 0.0) {
+        cvel.z = Course.GetTuxSpeed();
+    }
 	last_pos = cpos;
 	cpos = new_pos;
 
@@ -618,6 +666,52 @@ void CControl::UpdatePlayerPos(float timestep) {
 	AdjustVelocity();
 	AdjustPosition(surf_plane, dist_from_surface);
 	SetTuxPosition(speed);	// speed only to set finish_speed
+
+    // BCI_DIAGNOSTIC_LOGGING
+    const char* debug = std::getenv("TUX_BCI_DEBUG");
+
+    if (debug && std::strcmp(debug, "1") == 0) {
+
+        static FILE* log = std::fopen(
+            "/tmp/tux-084-physics.csv", "w"
+        );
+
+        static double elapsed = 0.0;
+        elapsed += timestep;
+
+        if (log) {
+            static bool header = false;
+
+            if (!header) {
+                std::fprintf(log,
+                    "time,dt,turn_fact,turn_animation,"
+                    "x,y,z,vx,vy,vz,"
+                    "fx,fy,fz,mass\n");
+                header = true;
+            }
+
+            std::fprintf(log,
+                "%.9f,%.9f,%.9f,%.9f,"
+                "%.9f,%.9f,%.9f,"
+                "%.9f,%.9f,%.9f,"
+                "%.9f,%.9f,%.9f,%.9f\n",
+                elapsed, double(timestep),
+                double(turn_fact),
+                double(turn_animation),
+                double(cpos.x),
+                double(cpos.y),
+                double(cpos.z),
+                double(cvel.x),
+                double(cvel.y),
+                double(cvel.z),
+                double(cnet_force.x),
+                double(cnet_force.y),
+                double(cnet_force.z),
+                double(Course.GetTuxMass())
+            );
+        }
+    }
+
 	shape->AdjustOrientation(this, timestep, dist_from_surface, surf_nml);
 
 	flap_factor = 0;
