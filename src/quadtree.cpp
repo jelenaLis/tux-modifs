@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstring>
 
 #ifdef HAVE_CONFIG_H
 #include <etr_config.h>
@@ -563,6 +565,12 @@ void quadsquare::NotifyChildDisable(const quadcornerdata& cd, int index) {
 	}
 }
 
+
+static bool UseFixedTerrain() {
+    const char* value = std::getenv("TUX_BCI_FIXED_TERRAIN");
+    return value != nullptr && std::strcmp(value, "1") == 0;
+}
+
 static float DetailThreshold = 100;
 
 
@@ -889,6 +897,43 @@ inline void quadsquare::MakeNoBlendTri(int a, int b, int c, int terrain) {
 }
 
 void quadsquare::RenderAux(const quadcornerdata& cd, clip_result_t vis, int terrain) {
+    // BCI_FIXED_TERRAIN: fixed triangulation matching physics.
+    if (UseFixedTerrain()) {
+        if (ClipSquare(cd) == NotVisible) return;
+
+        const int whole = 2 << cd.Level;
+        const int xmax = std::min(cd.xorg + whole, RowSize - 1);
+        const int zmax = std::min(cd.zorg + whole, NumRows - 1);
+
+        for (int z = cd.zorg; z < zmax; ++z) {
+            for (int x = cd.xorg; x < xmax; ++x) {
+                InitVert(0, x,     z);
+                InitVert(1, x + 1, z);
+                InitVert(2, x,     z + 1);
+                InitVert(3, x + 1, z + 1);
+
+                auto emit = [&](int a, int b, int c) {
+                    if (terrain == -1)
+                        MakeSpecialTri(a, b, c, terrain);
+                    else if (param.perf_level > 1)
+                        MakeTri(a, b, c, terrain);
+                    else
+                        MakeNoBlendTri(a, b, c, terrain);
+                };
+
+                if ((x + z) % 2 == 0) {
+                    emit(0, 1, 3);
+                    emit(3, 2, 0);
+                } else {
+                    emit(0, 1, 2);
+                    emit(3, 2, 1);
+                }
+            }
+        }
+        return;
+    }
+
+
 	int	half = 1 << cd.Level;
 	int	whole = 2 << cd.Level;
 	if (vis != NoClip) {
@@ -1121,6 +1166,7 @@ void InitQuadtree(CourseFields* fields, int nx, int nz,
 }
 
 void UpdateQuadtree(const TVector3d& view_pos, float detail) {
+    if (UseFixedTerrain()) return;
 	root->Update(root_corner_data, view_pos, detail);
 }
 
