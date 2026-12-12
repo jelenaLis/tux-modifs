@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <cstring>
 #include "bci_markers.h"
 #include <cstdio>
 #include <cstdlib>
@@ -467,7 +469,28 @@ TVector3d CControl::CalcNetForce(const TVector3d& pos, const TVector3d& vel) {
 	TVector3d airforce = CalcAirForce();
 	TVector3d paddleforce = CalcPaddleForce(speed);
 
-	return jumpforce + gravforce + nmlforce + frictforce + airforce + brakeforce + paddleforce;
+	TVector3d totalforce =
+        jumpforce + gravforce + nmlforce +
+        frictforce + airforce + brakeforce + paddleforce;
+
+    // BCI_FAST_CENTER: automatic inter-trial centering.
+    const char* fast_center = std::getenv("TUX_BCI_FAST_CENTER");
+
+    if (fast_center != nullptr &&
+        std::strcmp(fast_center, "1") == 0 &&
+        Course.GetTuxSpeed() != 0.0 &&
+        !g_game.finish &&
+        !BciMarkers::steeringAllowed()) {
+
+        const double center_x = Course.GetDimensions().x / 2.0;
+        const double kp = 350.0;
+        const double kd = 350.0;
+
+        totalforce.x +=
+            -kp * (pos.x - center_x) - kd * vel.x;
+    }
+
+    return totalforce;
 }
 
 // --------------------------------------------------------------------
