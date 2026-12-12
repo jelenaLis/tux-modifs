@@ -34,10 +34,11 @@ GNU General Public License for more details.
 #include "help.h"
 #include "score.h"
 #include "winsys.h"
+#include "regist.h"
 
 CGameTypeSelect GameTypeSelect;
 
-static TTextButton* textbuttons[7];
+static TTextButton* textbuttons[8];
 static sf::Sprite logo;
 
 void EnterPractice() {
@@ -59,6 +60,8 @@ void QuitGameType() {
 	if (textbuttons[5]->focussed())
 		State::manager.RequestEnterState(Credits);
 	if (textbuttons[6]->focussed())
+		State::manager.RequestEnterState(Regist);
+	if (textbuttons[7]->focussed())
 		State::manager.RequestQuit();
 }
 
@@ -77,7 +80,7 @@ void CGameTypeSelect::Keyb(sf::Keyboard::Key key, bool release, int x, int y) {
 			param.ui_snow = !param.ui_snow;
 			break;
 		case sf::Keyboard::Escape:
-			State::manager.RequestQuit();
+			State::manager.RequestEnterState(Regist);
 			break;
 		case sf::Keyboard::Return:
 			QuitGameType();
@@ -103,7 +106,7 @@ void CGameTypeSelect::Enter() {
 	Winsys.ShowCursor(!param.ice_cursor);
 
 	ResetGUI();
-	int top = AutoYPosN(40);
+	int top = AutoYPosN(35);
 	unsigned int siz = FT.AutoSizeN(6);
 	int dist = FT.AutoDistanceN(2);
 	textbuttons[0] = AddTextButton(Trans.Text(1), CENTER, top, siz);
@@ -112,7 +115,8 @@ void CGameTypeSelect::Enter() {
 	textbuttons[3] = AddTextButton(Trans.Text(62), CENTER, top + dist * 3, siz);
 	textbuttons[4] = AddTextButton(Trans.Text(43), CENTER, top + dist * 4, siz);
 	textbuttons[5] = AddTextButton(Trans.Text(4), CENTER, top + dist * 5, siz);
-	textbuttons[6] = AddTextButton(Trans.Text(5), CENTER, top + dist * 6, siz);
+	textbuttons[6] = AddTextButton("Change Character", CENTER, top + dist * 6, siz);
+	textbuttons[7] = AddTextButton(Trans.Text(5), CENTER, top + dist * 7, siz);
 	logo.setTexture(Tex.GetSFTexture(T_TITLE));
 	logo.setScale(Winsys.scale, Winsys.scale);
 	logo.setPosition((Winsys.resolution.width - logo.getTextureRect().width) / 2, (5));

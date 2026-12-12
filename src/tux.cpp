@@ -347,7 +347,12 @@ void CCharShape::CreateMaterial(const std::string& line) {
 	Materials.back().diffuse.r = diff.x * 255;
 	Materials.back().diffuse.g = diff.y * 255;
 	Materials.back().diffuse.b = diff.z * 255;
-	Materials.back().diffuse.a = 255;
+	// Optional material opacity, between 0 and 1.
+        float alpha = SPFloatN(line, "alpha", 1.0f);
+        if (alpha < 0.0f) alpha = 0.0f;
+        if (alpha > 1.0f) alpha = 1.0f;
+        Materials.back().diffuse.a =
+            static_cast<sf::Uint8>(alpha * 255.0f + 0.5f);
 	Materials.back().specular.r = spec.x * 255;
 	Materials.back().specular.g = spec.y * 255;
 	Materials.back().specular.b = spec.z * 255;
@@ -402,19 +407,70 @@ void CCharShape::DrawNodes(const TCharNode *node) {
 }
 
 void CCharShape::Draw() {
-	static const float dummy_color[] = {0.0, 0.0, 0.0, 1.0};
+    static const float dummy_color[] = {0.0, 0.0, 0.0, 1.0};
 
-	glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, dummy_color);
-	ScopedRenderMode rm(TUX);
-	glEnable(GL_NORMALIZE);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, dummy_color);
+    ScopedRenderMode rm(TUX);
 
-	const TCharNode *node = GetNode(0);
-	if (node == nullptr) return;
+    const TCharNode *node = GetNode(0);
+    if (node == nullptr) return;
 
-	DrawNodes(node);
-	glDisable(GL_NORMALIZE);
-	if (param.perf_level > 2 && g_game.argument == 0) DrawShadow();
-	highlighted = false;
+    glEnable(GL_NORMALIZE);
+
+    // Detect characters with translucent materials.
+    bool translucent = false;
+
+    if (useMaterials) {
+        for (const auto& mat : Materials) {
+            if (mat.diffuse.a < 255) {
+                translucent = true;
+                break;
+            }
+        }
+    }
+
+    if (translucent) {
+        // Preserve OpenGL rendering state.
+        glPushAttrib(GL_COLOR_BUFFER_BIT |
+                     GL_DEPTH_BUFFER_BIT |
+                     GL_ENABLE_BIT);
+
+        // Pass 1: establish the visible outer surface.
+        glEnable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+        glDepthMask(GL_TRUE);
+        glDepthFunc(GL_LESS);
+
+        DrawNodes(node);
+        highlighted = false;
+
+        // Pass 2: blend only the visible surface.
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(GL_FALSE);
+        glDepthFunc(GL_EQUAL);
+
+        DrawNodes(node);
+
+        glPopAttrib();
+
+    } else {
+        // Preserve the original opaque rendering.
+        DrawNodes(node);
+    }
+
+    glDisable(GL_NORMALIZE);
+
+    // Only opaque characters cast the original shadow.
+    if (!translucent &&
+        param.perf_level > 2 &&
+        g_game.argument == 0) {
+        DrawShadow();
+    }
+
+    highlighted = false;
 }
 
 // --------------------------------------------------------------------

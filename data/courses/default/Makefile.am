@@ -1,5 +1,6 @@
 
 SUBDIRS = \
+	bci_calibration \
 	bci_original	\
 	bumpy_ride	\
 	bunny_hill	\

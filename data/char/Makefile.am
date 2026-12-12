@@ -1,5 +1,5 @@
 
-SUBDIRS = beastie boris samuel trixi tux
+SUBDIRS = beastie boris samuel trixi tux tux_calibration
 
 pkgdatadir = $(datadir)/$(PACKAGE)/char
 

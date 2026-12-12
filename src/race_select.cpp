@@ -26,6 +26,8 @@ GNU General Public License for more details.
 #include "audio.h"
 #include "env.h"
 #include "course.h"
+#include "game_ctrl.h"
+#include <vector>
 #include "gui.h"
 #include "font.h"
 #include "translation.h"
@@ -49,6 +51,66 @@ static TWidget* textbuttons[2];
 static sf::String info;
 static int prevGroup = 0;
 
+// Character-dependent course display order.
+static std::vector<std::size_t> courseOrder;
+
+static void BuildCourseOrder() {
+    courseOrder.clear();
+
+    std::string first, second;
+
+    if (g_game.character) {
+        if (g_game.character->dir == "tux_calibration") {
+            first = "bci_calibration";
+            second = "bci_original";
+        } else if (g_game.character->dir == "tux") {
+            first = "bci_original";
+            second = "bci_calibration";
+        }
+    }
+
+    auto& list = *Course.currentCourseList;
+
+    // Add the two BCI courses in the preferred order.
+    for (const auto& preferred : {first, second}) {
+        if (preferred.empty()) continue;
+
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            if (list[i].dir == preferred)
+                courseOrder.push_back(i);
+        }
+    }
+
+    // Preserve the original order of all remaining courses.
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        if (first.empty() ||
+            (list[i].dir != first && list[i].dir != second))
+            courseOrder.push_back(i);
+    }
+}
+
+static TCourse& SelectedCourse() {
+    return (*Course.currentCourseList)[
+        courseOrder[course->GetValue()]
+    ];
+}
+
+static int InitialCourseIndex() {
+    if (g_game.character &&
+        (g_game.character->dir == "tux" ||
+         g_game.character->dir == "tux_calibration"))
+        return 0;
+
+    for (std::size_t i = 0; i < courseOrder.size(); ++i) {
+        if (&(*Course.currentCourseList)[courseOrder[i]]
+            == g_game.course)
+            return static_cast<int>(i);
+    }
+
+    return 0;
+}
+
+
 static void UpdateInfo() {
 	if (mirror->focus && mirror->GetValue() < 2)
 		info = Trans.Text(69 + mirror->GetValue());
@@ -70,8 +132,8 @@ void SetRaceConditions() {
 	g_game.snow_id = snow->GetValue();
 	g_game.wind_id = wind->GetValue();
 
-	g_game.course = &(*Course.currentCourseList)[course->GetValue()];
-	g_game.theme_id = (*Course.currentCourseList)[course->GetValue()].music_theme;
+	g_game.course = &SelectedCourse();
+	g_game.theme_id = SelectedCourse().music_theme;
 	g_game.game_type = PRACTICING;
 	State::manager.RequestEnterState(Loading);
 }
@@ -145,6 +207,34 @@ static int boxleft, boxwidth;
 static int infotop;
 
 void CRaceSelect::Enter() {
+    if (g_game.character &&
+        (g_game.character->dir == "tux" ||
+         g_game.character->dir == "tux_calibration")) {
+
+        const std::string preferred =
+            g_game.character->dir == "tux_calibration"
+            ? "bci_calibration" : "bci_original";
+
+        bool found = false;
+
+        for (std::size_t g = 0;
+             g < Course.CourseLists.size() && !found; ++g) {
+
+            auto* list = Course.getGroup(g);
+
+            for (std::size_t i = 0; i < list->size(); ++i) {
+                if ((*list)[i].dir == preferred) {
+                    Course.currentCourseList = list;
+                    prevGroup = static_cast<int>(g);
+                    found = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    BuildCourseOrder();
+
 	Winsys.ShowCursor(!param.ice_cursor);
 	Music.Play(param.menu_music, true);
 
@@ -179,7 +269,7 @@ void CRaceSelect::Enter() {
 
 	courseGroup = AddUpDown(area.left + framewidth + 8, frametop, 0, (int)Course.CourseLists.size() - 1, prevGroup);
 	courseGroupName = AddFramedText(area.left, frametop, framewidth, frameheight, 3, colMBackgr, Course.currentCourseList->name, FT.GetSize(), true);
-	course = AddUpDown(area.left + framewidth + 8, frametop + frameheight + 20, 0, (int)Course.currentCourseList->size() - 1, g_game.course ? (int)Course.GetCourseIdx(g_game.course) : 0);
+	course = AddUpDown(area.left + framewidth + 8, frametop + frameheight + 20, 0, (int)Course.currentCourseList->size() - 1, InitialCourseIndex());
 	courseName = AddFramedText(area.left, frametop + frameheight + 20, framewidth, frameheight, 3, colMBackgr, "", FT.GetSize(), true);
 
 	SetFocus(course);
@@ -200,6 +290,7 @@ void CRaceSelect::Loop(float time_step) {
 		prevGroup = courseGroup->GetValue();
 		Course.currentCourseList = Course.getGroup((std::size_t)courseGroup->GetValue());
 		g_game.course = nullptr;
+		BuildCourseOrder();
 		course->SetValue(0);
 		course->SetMaximum((int)Course.currentCourseList->size()-1);
 		courseGroupName->SetString(Course.currentCourseList->name);
@@ -207,20 +298,20 @@ void CRaceSelect::Loop(float time_step) {
 	// selected course
 	courseGroupName->Focussed(courseGroup->focussed());
 	courseName->Focussed(course->focussed());
-	courseName->SetString((*Course.currentCourseList)[course->GetValue()].name);
+	courseName->SetString(SelectedCourse().name);
 
-	if ((*Course.currentCourseList)[course->GetValue()].preview)
-		(*Course.currentCourseList)[course->GetValue()].preview->DrawFrame(area.left + 3, prevtop, prevwidth, prevheight, 3, colWhite);
+	if (SelectedCourse().preview)
+		SelectedCourse().preview->DrawFrame(area.left + 3, prevtop, prevwidth, prevheight, 3, colWhite);
 
 	DrawFrameX(area.right-boxwidth, prevtop-3, boxwidth, prevheight+6, 3, colBackgr, colWhite, 1.f);
 	FT.AutoSizeN(2);
 	FT.SetColor(colWhite);
 	int dist = FT.AutoDistanceN(0);
-	for (std::size_t i = 0; i<(*Course.currentCourseList)[course->GetValue()].num_lines; i++) {
-		FT.DrawString(boxleft + 8, prevtop + i*dist, (*Course.currentCourseList)[course->GetValue()].desc[i]);
+	for (std::size_t i = 0; i<SelectedCourse().num_lines; i++) {
+		FT.DrawString(boxleft + 8, prevtop + i*dist, SelectedCourse().desc[i]);
 	}
 
-	FT.DrawString(CENTER, prevtop + prevheight + 10, Trans.Text(91) + ":  " + (*Course.currentCourseList)[course->GetValue()].author);
+	FT.DrawString(CENTER, prevtop + prevheight + 10, Trans.Text(91) + ":  " + SelectedCourse().author);
 
 	FT.DrawString(CENTER, infotop, info);
 

@@ -39,12 +39,15 @@ static TUpDown* player;
 static TUpDown* character;
 
 void QuitRegistration() {
-	Players.ResetControls();
-	Players.AllocControl(player->GetValue());
+	if (!g_game.player ||
+        g_game.player != Players.GetPlayer(player->GetValue())) {
+        Players.ResetControls();
+        Players.AllocControl(player->GetValue());
+    }
 	g_game.player = Players.GetPlayer(player->GetValue());
 
 	g_game.character = &Char.CharList[character->GetValue()];
-	Char.FreeCharacterPreviews(); // From here on, character previews are no longer required
+	// Keep character previews for subsequent character selection.
 	State::manager.RequestEnterState(GameTypeSelect);
 }
 
@@ -104,8 +107,26 @@ void CRegist::Enter() {
 	texsize = 128 * Winsys.scale;
 
 	ResetGUI();
-	player = AddUpDown(area.left + framewidth + 8, area.top, 0, (int)Players.numPlayers() - 1, (int)g_game.start_player);
-	character = AddUpDown(area.left + framewidth * 2 + arrowwidth + 8, area.top, 0, (int)Char.CharList.size() - 1, 0);
+
+    int selectedPlayer = (int)g_game.start_player;
+    int selectedCharacter = 0;
+
+    for (std::size_t i = 0; i < Players.numPlayers(); ++i) {
+        if (Players.GetPlayer(i) == g_game.player) {
+            selectedPlayer = static_cast<int>(i);
+            break;
+        }
+    }
+
+    for (std::size_t i = 0; i < Char.CharList.size(); ++i) {
+        if (&Char.CharList[i] == g_game.character) {
+            selectedCharacter = static_cast<int>(i);
+            break;
+        }
+    }
+
+	player = AddUpDown(area.left + framewidth + 8, area.top, 0, (int)Players.numPlayers() - 1, selectedPlayer);
+	character = AddUpDown(area.left + framewidth * 2 + arrowwidth + 8, area.top, 0, (int)Char.CharList.size() - 1, selectedCharacter);
 	int siz = FT.AutoSizeN(5);
 	textbuttons[0] = AddTextButton(Trans.Text(60), CENTER, AutoYPosN(62), siz);
 	textbuttons[1] = AddTextButton(Trans.Text(61), CENTER, AutoYPosN(70), siz);
