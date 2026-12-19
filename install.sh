@@ -8,7 +8,7 @@ JOBS=${JOBS:-4}
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || { echo 'Supported target: Ubuntu 24.04' >&2; exit 1; }
 [[ $PREFIX == /* && $LSL == /* && $PREFIX != *[[:space:]]* && $LSL != *[[:space:]]* ]] || { echo 'Use absolute prefixes without whitespace' >&2; exit 1; }
-for f in configure Makefile.in src/Makefile.in data/courses/default/bci_original/Makefile.in; do
+for f in configure Makefile.in src/Makefile.in data/courses/default/bci_original/Makefile.in data/courses/default/bci_calibration/Makefile.in data/courses/default/bci_short/Makefile.in; do
   test -f "$f" || { echo "Missing $f" >&2; exit 1; }
 done
 sudo apt-get update
@@ -31,10 +31,13 @@ for name in fish squid run_start run_stop trial_start trial_stop; do
   cmp "data/objects/bci_$name.png" "$DATA/objects/bci_$name.png"
 done
 for name in course.dim items.lst elev.png preview.png terrain.png trees.png trial_sequence.json; do
-  cmp "data/courses/default/bci_original/$name" "$DATA/courses/default/bci_original/$name"
+  for course in bci_original bci_calibration bci_short; do
+    cmp "data/courses/default/$course/$name" "$DATA/courses/default/$course/$name"
+  done
 done
 cmp data/objects/object_types.lst "$DATA/objects/object_types.lst"
 cmp data/courses/default/courses.lst "$DATA/courses/default/courses.lst"
+cmp data/char/characters.lst "$DATA/char/characters.lst"
 test -x "$PREFIX/bin/etr"
 DEPS=$(ldd "$PREFIX/bin/etr")
 printf '%s\n' "$DEPS"

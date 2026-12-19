@@ -56,7 +56,9 @@ env -u TUX_BCI_STREAM TUX_BCI_MARKERS=1 \
   "$HOME/.local/etracer-0.8.4-bci/bin/etr"
 ```
 
-Select **Practice → BCI Original**.
+Select Original Tux, then **Practice → BCI Short**.
+For calibration, select Calibration Tux, then **Practice → BCI Calibration**.
+BCI Original remains available as the historical 40-trial course.
 
 ### LSL steering
 
@@ -121,3 +123,25 @@ Remaining work: portable installer and launch scripts, fresh-clone testing, comp
 ## Attribution and licensing
 
 Based on Extreme Tux Racer 0.8.4 and the historical Tux Racer BCI modifications and course-generation work. Preserve upstream copyright notices and license files. Verify attribution and licensing of all migrated BCI-specific assets before public distribution. A complete contributor list and research references will be added before release.
+
+
+## TUX3 experimental protocol
+
+| Character | Default course | Trials per run |
+|---|---|---:|
+| Original Tux | BCI Short | 20 |
+| Calibration Tux | BCI Calibration | 40 |
+
+BCI Short contains 10 left and 10 right motor imagery trials,
+160 fish and 160 squid targets. The trial sequence was generated
+with random seed 42 and is recorded in `trial_sequence.json`.
+
+Each session comprises:
+- 2 calibration runs of 40 trials;
+- 12 experimental runs of 20 trials;
+- 240 experimental trials in total.
+
+Calibration Tux appears immediately after Original Tux
+in the character selection menu.
+
+All three BCI courses are included in the standard installation.

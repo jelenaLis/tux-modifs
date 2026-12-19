@@ -2,8 +2,8 @@
 # [type] can be "spheres" or "3d"
 
 *[name] Tux [type] spheres [dir] tux
+*[name] Tux Calibration [type] spheres [dir] tux_calibration
 *[name] Trixi [type] spheres [dir] trixi
 *[name] Boris [type] spheres [dir] boris
 *[name] Samuel [type] spheres [dir] samuel
 *[name] Beastie [type] spheres [dir] beastie
-*[name] Tux Calibration [type] spheres [dir] tux_calibration

@@ -64,8 +64,8 @@ static void BuildCourseOrder() {
             first = "bci_calibration";
             second = "bci_original";
         } else if (g_game.character->dir == "tux") {
-            first = "bci_original";
-            second = "bci_calibration";
+            first = "bci_short";
+            second = "bci_original";
         }
     }
 
@@ -213,7 +213,7 @@ void CRaceSelect::Enter() {
 
         const std::string preferred =
             g_game.character->dir == "tux_calibration"
-            ? "bci_calibration" : "bci_original";
+            ? "bci_calibration" : "bci_short";
 
         bool found = false;
 
