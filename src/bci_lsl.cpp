@@ -23,7 +23,9 @@ void connect() {
         if (n != 1 && n != 4) { std::cerr << "BCI: expected 1 or 4 channels\n"; return; }
         channel = n == 4 ? 3 : 0;
         sample.resize(n);
-        inlet.reset(new lsl::stream_inlet(streams[0], 1));
+        // Ensure adequate queue capacity even when OpenViBE
+        // advertises a nominal sampling frequency of 1 Hz.
+        inlet.reset(new lsl::stream_inlet(streams[0], 64));
         inlet->open_stream(3.0);
         std::cout << "BCI: connected, channel " << channel+1 << std::endl;
     } catch (const std::exception& e) { std::cerr << e.what() << std::endl; disconnect(); }
