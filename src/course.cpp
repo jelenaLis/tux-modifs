@@ -36,6 +36,11 @@ GNU General Public License for more details.
 #include <cmath>
 #include <algorithm>
 #include <iterator>
+#include <cstdlib>
+#include <cerrno>
+#include <iostream>
+#include <sys/wait.h>
+#include <unistd.h>
 
 
 void TCourse::SetDescription(const std::string& description) {
@@ -349,17 +354,17 @@ bool CCourse::LoadElevMap() {
 //						LoadItemList
 // ====================================================================
 
-void CCourse::LoadItemList() {
+bool CCourse::LoadItemList(const std::string& directory) {
 	if (ObjTypes.empty()) {
 		Message("No object types loaded.");
-		return;
+		return false;
 	}
 
 	CSPList list;
 
-	if (!list.Load(CourseDir, "items.lst")) {
+	if (!list.Load(directory, "items.lst")) {
 		Message("could not load items list");
-		return;
+		return false;
 	}
 
 	CollArr.clear();
@@ -390,6 +395,7 @@ void CCourse::LoadItemList() {
 	std::sort(CollArr.begin(), CollArr.end(), [](const TCollidable& l, const TCollidable& r) -> bool {
 		return l.tree_type < r.tree_type;
 	});
+	return true;
 }
 
 // --------------------	LoadObjectMap ---------------------------------
@@ -771,8 +777,113 @@ void CCourse::ResetCourse() {
 	mirrored = false;
 }
 
+
+// Generate a fresh balanced trial sequence for a BCI race.
+// Permanent installed course assets are never overwritten.
+static bool GenerateBCIRun(
+    const std::string& preset,
+    std::string& generatedDir)
+{
+    const char* generator =
+        std::getenv("TUX_BCI_COURSE_GENERATOR");
+
+    const char* root =
+        std::getenv("TUX_BCI_RANDOM_RUNS");
+
+    if (!generator || !root) {
+        std::cerr << "BCI generator configuration missing\n";
+        return false;
+    }
+
+    // Create a unique directory for this race.
+    std::string pattern =
+        std::string(root) + "/run-XXXXXX";
+
+    char* directory = mkdtemp(&pattern[0]);
+
+    if (!directory) {
+        std::cerr << "Cannot create BCI run directory\n";
+        return false;
+    }
+
+    generatedDir = std::string(directory) + "/course";
+
+    std::cout << "Generating randomized BCI course: "
+              << preset << std::endl;
+
+    const char* presetArg = preset.c_str();
+    const char* outputArg = generatedDir.c_str();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execlp(
+            "python3",
+            "python3",
+            generator,
+            "--preset", presetArg,
+            "--output", outputArg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    int status = 0;
+    pid_t result;
+
+    do {
+        result = waitpid(pid, &status, 0);
+    } while (result < 0 && errno == EINTR);
+
+    if (result != pid ||
+        !WIFEXITED(status) ||
+        WEXITSTATUS(status) != 0) {
+
+        std::cerr << "BCI course generation failed\n";
+        return false;
+    }
+
+    std::cout << "BCI run metadata: "
+              << generatedDir
+              << "/trial_sequence.json"
+              << std::endl;
+
+    return true;
+}
+
 bool CCourse::LoadCourse(TCourse* course) {
-	if (course != curr_course || g_game.force_treemap) {
+	std::string preset;
+
+    if (course->dir == "bci_short")
+        preset = "short";
+    else if (course->dir == "bci_calibration")
+        preset = "calibration";
+    else if (course->dir == "bci_original")
+        preset = "original";
+
+    const bool randomizeBCI =
+        !preset.empty() &&
+        std::getenv("TUX_BCI_COURSE_GENERATOR") != nullptr;
+
+    std::string generatedDir;
+
+    if (randomizeBCI) {
+
+        if (!GenerateBCIRun(preset, generatedDir))
+            return false;
+
+        // Preserve the generated left/right labels.
+        g_game.mirrorred = false;
+        g_game.force_treemap = false;
+    }
+
+    if (course != curr_course ||
+        g_game.force_treemap ||
+        randomizeBCI) {
 		ResetCourse();
 		curr_course = course;
 		CourseDir = param.common_course_dir + SEP + currentCourseList->name + SEP + curr_course->dir;
@@ -802,10 +913,18 @@ bool CCourse::LoadCourse(TCourse* course) {
 		bool itemsexists = FileExists(itemfile);
 		const CControl *ctrl = g_game.player->ctrl;
 
-		if (itemsexists && !g_game.force_treemap)
-			LoadItemList();
-		else
-			LoadAndConvertObjectMap();
+		if (randomizeBCI) {
+            if (!LoadItemList(generatedDir))
+                return false;
+        }
+        else if (itemsexists && !g_game.force_treemap) {
+            if (!LoadItemList(CourseDir))
+                return false;
+        }
+        else {
+            if (!LoadAndConvertObjectMap())
+                return false;
+        }
 		g_game.force_treemap = false;
 		// ................................................................
 

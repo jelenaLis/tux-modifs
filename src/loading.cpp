@@ -31,6 +31,8 @@ GNU General Public License for more details.
 #include "gui.h"
 #include "intro.h"
 #include "winsys.h"
+#include <cstdlib>
+#include <iostream>
 
 CLoading Loading;
 
@@ -62,7 +64,11 @@ void CLoading::Loop(float time_step) {
 	FT.DrawString(CENTER, AutoYPosN(70), Trans.Text(30));
 	Winsys.SwapBuffers();
 
-	Course.LoadCourse(g_game.course);
+	if (!Course.LoadCourse(g_game.course)) {
+        std::cerr << "Course loading failed. "
+                  << "Race cancelled." << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
 	g_game.location_id = Course.GetEnv();
 	Env.LoadEnvironment(g_game.location_id, g_game.light_id);
 	State::manager.RequestEnterState(Intro);

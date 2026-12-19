@@ -18,11 +18,11 @@ Experimental software under development. The BCI course and texture installation
 
 ## Installation
 
-The initial target platform is Ubuntu 24.04 LTS, with Extreme Tux Racer 0.8.4, SFML 2.x and liblsl 1.17.5. Access to this private repository is required.
+The initial target platform is Ubuntu 24.04 LTS, with Extreme Tux Racer 0.8.4, SFML 2.x and liblsl 1.17.5. 
 
 ```bash
-git clone -b bci-historical-compatibility git@github.com:jelenaLis/tux-bci-modern.git
-cd tux-bci-modern
+git clone -b tux3-bci-game git@github.com:jelenaLis/tux-modifs.git
+cd tux-modifs
 ```
 
 Run the installer (fresh-clone validation pending):
@@ -116,7 +116,7 @@ Historical-compatible steering does not establish quantitative equivalence betwe
 
 ## Development and reproducibility
 
-The active development branch is `bci-historical-compatibility`. Existing milestones are `bci-lsl-v0.1` and `bci-experimental-v0.2`. Record the exact Git commit, liblsl version, course metadata, classifier configuration and experimental settings for each study.
+The active development branch is `tux3-bci-game`. Existing milestones are `bci-lsl-v0.1` and `bci-experimental-v0.2`. Record the exact Git commit, liblsl version, course metadata, classifier configuration and experimental settings for each study.
 
 Remaining work: portable installer and launch scripts, fresh-clone testing, complete marker validation, OpenViBE integration and prospective SOFA evaluation.
 
@@ -145,3 +145,26 @@ Calibration Tux appears immediately after Original Tux
 in the character selection menu.
 
 All three BCI courses are included in the standard installation.
+
+
+## TUX3 automatic course randomization
+
+Launch the BCI game with:
+
+    ./launch_bci.sh
+
+A new balanced trial sequence is generated automatically
+before each BCI race, without restarting the game.
+
+- Experimental runs: 20 trials (10 left, 10 right).
+- Calibration runs: 40 trials (20 left, 20 right).
+- Historical reference courses remain unchanged.
+- Random seeds and trial metadata are retained.
+
+Generated courses are saved by default in
+`~/Documents/tux3-runs/`.
+
+Override this directory using `TUX_BCI_RANDOM_RUNS`.
+
+See `tools/course-generator/README.md` for manual generation
+and reproducibility instructions.

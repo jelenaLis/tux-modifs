@@ -1,0 +1,6 @@
+
+*.pyc
+*.png
+*.tcl
+
+.directory

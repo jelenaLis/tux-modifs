@@ -161,7 +161,7 @@ private:
 	void		CalcNormals();
 	void		MakeCourseNormals();
 	bool		LoadElevMap();
-	void		LoadItemList();
+	bool LoadItemList(const std::string& directory);
 	bool		LoadAndConvertObjectMap();
 	bool		LoadTerrainMap();
 	int			GetTerrain(const unsigned char* pixel) const;
