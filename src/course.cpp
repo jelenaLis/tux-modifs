@@ -941,6 +941,45 @@ bool CCourse::LoadCourse(TCourse* course) {
 		MirrorCourse();
 		mirrored = g_game.mirrorred;
 	}
+
+    // Retain experimental metadata and discard temporary course assets.
+    if (randomizeBCI) {
+
+        const char* keep = std::getenv("TUX_BCI_KEEP_COURSE");
+
+        if (!FileExists(generatedDir + SEP + "trial_sequence.json")) {
+            std::cerr << "BCI trial metadata missing\n";
+            return false;
+        }
+
+        if (!keep || std::string(keep) != "1") {
+
+            const char* temporaryFiles[] = {
+                "course.dim",
+                "elev.png",
+                "terrain.png",
+                "trees.png",
+                "items.lst",
+                "preview.png"
+            };
+
+            for (const char* filename : temporaryFiles) {
+
+                std::string path = generatedDir + SEP + filename;
+
+                if (unlink(path.c_str()) != 0 && errno != ENOENT) {
+                    std::cerr << "Could not remove: "
+                              << path << std::endl;
+                }
+            }
+
+        } else {
+
+            std::cout << "BCI complete course retained (debug mode)"
+                      << std::endl;
+        }
+    }
+
 	return true;
 }
 
