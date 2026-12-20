@@ -2,7 +2,6 @@ Generating bobsleigh fishy tracks for the lazy.
 
 Dependencies:
 
-> pip install pytweening
 > sudo apt get install python-pil
 
 Run `python main.py` to gerenate a new track.
@@ -28,7 +27,6 @@ The Python 3 generator supports three course presets:
 - Python 3
 - NumPy
 - Pillow
-- PyTweening
 
 ### Automatic randomization
 
@@ -60,4 +58,3 @@ Randomized calibration course:
     python3 main.py --preset calibration --output /tmp/bci-calibration
 
 The output directory must not already exist.
-
