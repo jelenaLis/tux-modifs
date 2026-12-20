@@ -18,36 +18,28 @@ Experimental software under development. The BCI course and texture installation
 
 ## Installation
 
-The initial target platform is Ubuntu 24.04 LTS, with Extreme Tux Racer 0.8.4, SFML 2.x and liblsl 1.17.5. 
+The initial target platform is Ubuntu 24.04 LTS, with Extreme Tux Racer 0.8.4, SFML 2.x and liblsl 1.17.5. Access to this private repository is required.
 
 ```bash
-git clone -b tux3-bci-game git@github.com:jelenaLis/tux-modifs.git
-cd tux-modifs
+git clone -b bci-historical-compatibility git@github.com:jelenaLis/tux-bci-modern.git
+cd tux-bci-modern
 ```
 
-Run the installer (fresh-clone validation pending):
+The portable installer (`install.sh`) is planned but not yet validated. The following manual build procedure assumes that the compiler, SFML/OpenGL development dependencies, generated build files and liblsl are already available. The liblsl prefix below matches the current development setup.
 
 ```bash
-chmod +x install.sh launch_bci.sh launch_keyboard.sh
-./install.sh
+LSL="$HOME/.local/liblsl-modern"
+CPPFLAGS="-I$LSL/include" \
+LDFLAGS="-L$LSL/lib -Wl,-rpath,$LSL/lib" \
+LIBS="-llsl" \
+./configure --prefix="$HOME/.local/etracer-0.8.4-bci"
+make -j4 AUTOMAKE=true ACLOCAL=true
+make install AUTOMAKE=true ACLOCAL=true
 ```
 
-The installer uses sudo only for Ubuntu packages, builds liblsl v1.17.5 if absent, and installs the game locally. It checks the executable and compares all BCI assets byte for byte. Internet access and a graphical Linux session for gameplay are required.
-
-Defaults: `TUX_BCI_PREFIX=$HOME/.local/etracer-0.8.4-bci`, `TUX_BCI_LSL_PREFIX=$HOME/.local/liblsl-modern`, `JOBS=4`. Use the same game prefix when launching. To test without overwriting the working installation:
-
-```bash
-export TUX_BCI_PREFIX="$HOME/.local/etracer-bci-portable-test"
-export TUX_BCI_LSL_PREFIX="$HOME/.local/liblsl-portable-test"
-./install.sh
-./launch_keyboard.sh
-```
-
-The installer uses committed generated build templates and suppresses automatic Autotools regeneration because Automake crashed on the development machine. Maintainers must regenerate these templates when changing build manifests. The dependency list and clean build have not yet been tested on a fresh system.
+The Automake and Aclocal overrides bypass a local build-tool crash using existing generated templates; they must not be used as a substitute for regenerating templates after future build-system changes. The complete dependency installation procedure will be added after fresh-clone testing.
 
 ## Running the game
-
-Use `./launch_keyboard.sh` for manual testing or `./launch_bci.sh hyperplane` for OpenViBE (start the producer first). For synthetic steering use `./launch_bci.sh BCI_Steering_Test`.
 
 ### Keyboard testing
 
@@ -56,9 +48,7 @@ env -u TUX_BCI_STREAM TUX_BCI_MARKERS=1 \
   "$HOME/.local/etracer-0.8.4-bci/bin/etr"
 ```
 
-Select Original Tux, then **Practice → BCI Short**.
-For calibration, select Calibration Tux, then **Practice → BCI Calibration**.
-BCI Original remains available as the historical 40-trial course.
+Select **Practice → BCI Original**.
 
 ### LSL steering
 
@@ -116,55 +106,10 @@ Historical-compatible steering does not establish quantitative equivalence betwe
 
 ## Development and reproducibility
 
-The active development branch is `tux3-bci-game`. Existing milestones are `bci-lsl-v0.1` and `bci-experimental-v0.2`. Record the exact Git commit, liblsl version, course metadata, classifier configuration and experimental settings for each study.
+The active development branch is `bci-historical-compatibility`. Existing milestones are `bci-lsl-v0.1` and `bci-experimental-v0.2`. Record the exact Git commit, liblsl version, course metadata, classifier configuration and experimental settings for each study.
 
 Remaining work: portable installer and launch scripts, fresh-clone testing, complete marker validation, OpenViBE integration and prospective SOFA evaluation.
 
 ## Attribution and licensing
 
 Based on Extreme Tux Racer 0.8.4 and the historical Tux Racer BCI modifications and course-generation work. Preserve upstream copyright notices and license files. Verify attribution and licensing of all migrated BCI-specific assets before public distribution. A complete contributor list and research references will be added before release.
-
-
-## TUX3 experimental protocol
-
-| Character | Default course | Trials per run |
-|---|---|---:|
-| Original Tux | BCI Short | 20 |
-| Calibration Tux | BCI Calibration | 40 |
-
-BCI Short contains 10 left and 10 right motor imagery trials,
-160 fish and 160 squid targets. The trial sequence was generated
-with random seed 42 and is recorded in `trial_sequence.json`.
-
-Each session comprises:
-- 2 calibration runs of 40 trials;
-- 12 experimental runs of 20 trials;
-- 240 experimental trials in total.
-
-Calibration Tux appears immediately after Original Tux
-in the character selection menu.
-
-All three BCI courses are included in the standard installation.
-
-
-## TUX3 automatic course randomization
-
-Launch the BCI game with:
-
-    ./launch_bci.sh
-
-A new balanced trial sequence is generated automatically
-before each BCI race, without restarting the game.
-
-- Experimental runs: 20 trials (10 left, 10 right).
-- Calibration runs: 40 trials (20 left, 20 right).
-- Historical reference courses remain unchanged.
-- Random seeds and trial metadata are retained.
-
-Generated courses are saved by default in
-`~/Documents/tux3-runs/`.
-
-Override this directory using `TUX_BCI_RANDOM_RUNS`.
-
-See `tools/course-generator/README.md` for manual generation
-and reproducibility instructions.
